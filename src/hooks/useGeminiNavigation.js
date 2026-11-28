@@ -35,11 +35,12 @@ export function useGeminiNavigation(session, listening) {
       if (!ready || refresh) {
         const slides = session.api
           .getContext()
-          .slides.map(({ index, title, text, cue }) => ({
+          .slides.map(({ index, title, text, cue, visualDescription }) => ({
             index,
             title,
             text: text.slice(0, 2000),
             cue: cue.slice(0, 1000),
+            visualDescription,
           }));
         ready = post("outline", { slides }, lifetime.signal).catch((error) => {
           ready = null;

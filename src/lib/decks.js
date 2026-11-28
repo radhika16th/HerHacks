@@ -115,3 +115,19 @@ export async function saveCue(deckId, index, cue) {
     db.close();
   }
 }
+
+export async function saveDescriptions(id, descriptions) {
+  const db = await database();
+  try {
+    const tx = db.transaction("decks", "readwrite");
+    const deck = await tx.store.get(id);
+    if (!deck) throw new Error("This deck was removed.");
+    for (const { index, description } of descriptions) {
+      deck.slides[index].visualDescription = description;
+    }
+    await tx.store.put(deck);
+    await tx.done;
+  } finally {
+    db.close();
+  }
+}

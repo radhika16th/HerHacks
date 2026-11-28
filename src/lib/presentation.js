@@ -65,6 +65,7 @@ export function createPresentation(deck, initialIndex = 0) {
           title: s.title,
           text: s.text,
           cue: s.cue || "",
+          visualDescription: s.visualDescription || "",
         })),
         transcript: state.lines.map((line) => line.text).join(" "),
       };

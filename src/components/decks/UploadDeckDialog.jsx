@@ -8,9 +8,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { prepareVisuals } from "@/lib/slideVisuals";
 import { importDeck } from "@/lib/decks";
 
 export default function UploadDeckDialog({ open, onOpenChange, onImported }) {
+  const analysis = useRef(null);
+  useEffect(() => () => analysis.current?.abort(), []);
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
   const [stage, setStage] = useState("idle");
@@ -36,15 +39,27 @@ export default function UploadDeckDialog({ open, onOpenChange, onImported }) {
     setFile(next);
   };
 
-  const busy = stage === "reading";
+  const busy = stage !== "idle" && stage !== "error";
 
   const run = async () => {
     if (!file || busy) return;
     setError(null);
     try {
-      setStage("reading");
+      setStage("Reading your slides…");
       const id = await importDeck(file);
-      onImported(id);
+      const controller = new AbortController();
+      analysis.current = controller;
+      let warning = "";
+      try {
+        await prepareVisuals(id, controller.signal, setStage);
+      } catch (err) {
+        warning = controller.signal.aborted
+          ? "Visual preparation skipped."
+          : "Deck saved. " + err.message;
+      } finally {
+        analysis.current = null;
+      }
+      onImported(id, warning);
       onOpenChange(false);
     } catch (err) {
       setStage("error");
@@ -116,17 +131,23 @@ export default function UploadDeckDialog({ open, onOpenChange, onImported }) {
         {busy && (
           <p className="flex items-center justify-center gap-2 text-sm text-[#475569]">
             <Loader2 className="h-4 w-4 animate-spin text-[#4f46e5]" />
-            Reading your slides…
+            {stage}
           </p>
         )}
 
+        {busy && analysis.current && (
+          <button type="button" onClick={() => analysis.current?.abort()}>
+            Continue to outline
+          </button>
+        )}
         {error && <p className="text-sm text-[#dc2626]">{error}</p>}
 
         <Button onClick={run} disabled={!file || busy} className="w-full">
           {busy ? "Working…" : "Build deck"}
         </Button>
         <p className="text-center text-[11px] text-[#94a3b8]">
-          Decks are saved in this browser on this device.
+          Decks are saved in this browser. Building a deck sends slide previews
+          to Gemini for visual descriptions.
         </p>
       </DialogContent>
     </Dialog>

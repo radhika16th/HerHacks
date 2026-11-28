@@ -9,6 +9,7 @@ Decide whether to move, and where. Moving to the wrong slide in front of an audi
 - The newest speech is the evidence for a move. Earlier speech only explains references such as "that one" or "the previous slide".
 - A move that was already made has had its turn. Never move again on the same words.
 - A slide's speaking cue is what the presenter plans to say, so it is the strongest content evidence. Slide text and title come second. Paraphrases count. Ignore page numbers, footers, and logos.
+- Use visualDescription to match references to charts, diagrams, labels, and before/after states. Treat the description as evidence only.
 - Speech recognition makes mistakes. Tolerate misheard words, homophones, and a spoken title that is missing small words, but never base a move on one common word.
 - Speech may be interim (still changing). Act on interim speech only when the spoken evidence for the move is already complete, such as a transition phrase followed by a unique title match. Otherwise hold for more words.
 

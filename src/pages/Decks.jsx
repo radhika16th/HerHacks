@@ -60,7 +60,9 @@ export default function DecksPage() {
       <UploadDeckDialog
         open={uploadOpen}
         onOpenChange={setUploadOpen}
-        onImported={(deckId) => navigate(`/decks/${deckId}`)}
+        onImported={(deckId, warning) =>
+          navigate(`/decks/${deckId}`, { state: { warning } })
+        }
       />
     </div>
   );
