@@ -84,7 +84,9 @@ export function createPresentation(deck, initialIndex = 0) {
       )
         return false;
       latestRequest++; // A response can be consumed only once.
-      return targetIndex === null || goTo(targetIndex, "cue");
+      if (targetIndex === null) return true;
+      if (state.mode === "present" && targetIndex !== state.index + 1) return false;
+      return goTo(targetIndex, "cue");
     },
     subscribe(notify) {
       listeners.add(notify);

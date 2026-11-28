@@ -223,6 +223,8 @@ export function geminiMiddleware(env, request = fetch) {
         return reply(502, {
           error: "Gemini returned an invalid slide selection.",
         });
+      // Hold if the model proposes a destination outside presentation mode's range.
+      if (data.mode === "present" && target !== data.currentIndex + 1) target = null;
       reply(200, { targetIndex: target });
     } catch (error) {
       if (!controller.signal.aborted)
