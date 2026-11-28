@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { PDFDoc, SlideData } from '../../src/pdf';
-import { setVisualDescription } from '../../src/store';
+import type { PDFDoc, SlideData } from '../../src1/pdf';
+import { setVisualDescription } from '../../src1/store';
 
 // Ask the Python backend for a slide description or a source passage.
 async function request(
