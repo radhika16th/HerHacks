@@ -1,20 +1,10 @@
 import { useEffect, useState } from "react";
 
-// Use a short topic query and remove contact details, dates and diagram numbers.
-function topic(slide) {
-  const clean = text => (text || "").replace(/\S+@\S+|https?:\/\/\S+|\b\d+(?:[/-]\d+)+\b/gi, " ");
-  const title = clean(slide.title).trim();
-  const generic = /^(?:(?:tutorial|week|slide|lecture|session|chapter|unit)\s*\d*\s*)+$/i;
-  if (!slide.cue?.trim() && generic.test(title)) return "";
-  const body = clean(slide.text);
-  const words = [clean(slide.cue), generic.test(title) ? "" : title, body.startsWith(title) ? body.slice(title.length) : body]
-    .join(" ").match(/[\p{L}][\p{L}\p{N}+#-]*/gu) || [];
-  return words.slice(0, 18).join(" ").slice(0, 320);
-}
+import { topic, readingKey, savedLinks, rememberLinks } from "@/lib/readingCache";
 
 export default function FurtherReading({ slide, deckId }) {
   const query = topic(slide);
-  const cacheKey = JSON.stringify(["cueline-reading-v1", deckId, slide.id, query]);
+  const cacheKey = readingKey(deckId, slide, query);
   const [result, setResult] = useState(null);
   const [attempt, retry] = useState(0);
 
@@ -22,20 +12,18 @@ export default function FurtherReading({ slide, deckId }) {
     if (!query) return;
     const controller = new AbortController();
     async function search() {
-      try {
-        const cached = JSON.parse(localStorage.getItem(cacheKey));
-        if (Array.isArray(cached)) {
-          setResult({ cacheKey, links: cached });
-          return;
-        }
-      } catch { /* Search still works when browser storage is unavailable. */ }
+      const cached = savedLinks(cacheKey);
+      if (cached) {
+        setResult({ cacheKey, links: cached });
+        return;
+      }
       try {
         const response = await fetch("/api/further-reading?q=" + encodeURIComponent(query), { signal: controller.signal });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Search failed.");
         if (controller.signal.aborted) return;
         setResult({ cacheKey, links: data.links });
-        try { localStorage.setItem(cacheKey, JSON.stringify(data.links)); } catch { /* Storage may be full. */ }
+        rememberLinks(cacheKey, data.links);
       } catch (error) {
         if (!controller.signal.aborted) setResult({ cacheKey, error: error.message });
       }

@@ -1,3 +1,4 @@
+import { FinalSlideQr } from "@/components/HandoutQr";
 import {
   useEffect,
   useLayoutEffect,
@@ -8,11 +9,11 @@ import {
 import { Link, useLoaderData, useLocation } from "react-router-dom";
 import { createPresentation } from "@/lib/presentation";
 import { useLiveTranscript } from "@/hooks/useLiveTranscript";
+import { useGeminiNavigation } from "@/hooks/useGeminiNavigation";
 import SlideStage from "@/components/presenter/SlideStage";
 import SlideRail from "@/components/presenter/SlideRail";
 import TranscriptPanel from "@/components/presenter/TranscriptPanel";
 import RehearsalSummary from "@/components/presenter/RehearsalSummary";
-import { useGeminiNavigation } from "@/hooks/useGeminiNavigation";
 
 export default function Present() {
   const { deck, file } = useLoaderData();
@@ -30,10 +31,7 @@ function Studio({ deck, file, initialIndex }) {
   );
   const { start, stop, listening, interim, error, supported } =
     useLiveTranscript();
-  const { message: geminiError, onSpeech } = useGeminiNavigation(
-    session,
-    listening,
-  );
+  const { message: geminiError, onSpeech } = useGeminiNavigation(session, listening);
   const [report, setReport] = useState(null);
   const [elapsed, setElapsed] = useState(0);
   const [fullscreenError, setFullscreenError] = useState("");
@@ -82,8 +80,7 @@ function Studio({ deck, file, initialIndex }) {
         session.goTo(session.getState().index + 1);
       else if (["arrowleft", "pageup"].includes(key))
         session.goTo(session.getState().index - 1);
-      else if (key === "m")
-        listening ? stop() : start(session.speech, onSpeech);
+      else if (key === "m") listening ? stop() : start(onSpeech);
       else if (key === "q") session.toggleMode();
       else if (key === "a") session.toggleAuto();
       else if (key === "f") void fullscreen();
@@ -100,7 +97,7 @@ function Studio({ deck, file, initialIndex }) {
       setReport(session.endRehearsal());
     } else {
       session.startRehearsal();
-      if (supported) start(session.speech, onSpeech);
+      if (supported) start(onSpeech);
     }
   }
 
@@ -122,8 +119,10 @@ function Studio({ deck, file, initialIndex }) {
       <main className="grid min-h-0 flex-1 lg:grid-cols-[200px_1fr]">
         <SlideRail slides={deck.slides} index={index} onJump={session.goTo} />
         <div className="flex min-h-0 flex-col gap-3 p-3">
-          <SlideStage file={file} page={index + 1} className="min-h-0 flex-1" />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <SlideStage file={file} page={index + 1} className="min-h-0 flex-1" />
+          </div>
+          <div className="relative flex flex-wrap items-center gap-2">
             <button
               disabled={index === 0}
               onClick={() => session.goTo(index - 1)}
@@ -141,9 +140,7 @@ function Studio({ deck, file, initialIndex }) {
             </button>
             <button
               disabled={!supported}
-              onClick={() =>
-                listening ? stop() : start(session.speech, onSpeech)
-              }
+              onClick={() => (listening ? stop() : start(onSpeech))}
             >
               {listening ? "Stop listening" : "Start listening"}
             </button>
@@ -156,17 +153,26 @@ function Studio({ deck, file, initialIndex }) {
             <button aria-pressed={enabled} onClick={session.toggleAuto}>
               External navigation {enabled ? "on" : "paused"}
             </button>
+            {index === deck.slides.length - 1 && (
+              <details className="group">
+                <summary className="cursor-pointer list-none rounded border border-white/30 px-3 py-2 text-sm focus-visible:outline [&::-webkit-details-marker]:hidden">
+                  <span className="group-open:hidden">Show QR</span>
+                  <span className="hidden group-open:inline">Hide QR</span>
+                </summary>
+
+                {/* Show the existing handout QR just above the button. */}
+                <div className="absolute bottom-full right-0 z-20 mb-2 w-max [&>figure]:static">
+                  <FinalSlideQr deckId={deck.id} />
+                </div>
+              </details>
+            )}
           </div>
           <details className="max-h-[25vh] overflow-auto">
             <summary>Live transcript</summary>
             <TranscriptPanel lines={lines} interim={interim} />
           </details>
-          {geminiError && (
-            <p role="status" className="text-sm text-amber-200">
-              {geminiError}
-            </p>
-          )}
           {listening && interim && <p className="text-sm">{interim}</p>}
+          {geminiError && <p role="status" className="text-sm text-amber-200">{geminiError}</p>}
           {(!supported || error || fullscreenError) && (
             <p role="status" className="text-sm text-amber-200">
               {error ||

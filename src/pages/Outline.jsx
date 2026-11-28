@@ -1,12 +1,8 @@
+import { HandoutQrSetup } from "@/components/HandoutQr";
+import AudienceHandout from "@/components/AudienceHandout";
 import FurtherReading from "@/components/FurtherReading";
-import {
-  Link,
-  useLoaderData,
-  useLocation,
-  useRevalidator,
-} from "react-router-dom";
-import { useState, useRef, useEffect } from "react";
-import { prepareVisuals } from "@/lib/slideVisuals";
+import { Link, useLoaderData, useRevalidator } from "react-router-dom";
+import { useState } from "react";
 import { saveCue } from "@/lib/decks";
 import AppHeader from "@/components/layout/AppHeader";
 import SlideStage from "@/components/presenter/SlideStage";
@@ -47,54 +43,6 @@ function SpeakingCue({ deck, index }) {
   );
 }
 
-function VisualPreparation({ deck, selected }) {
-  const { revalidate } = useRevalidator();
-  const location = useLocation();
-  const [message, setMessage] = useState(location.state?.warning || "");
-  const [busy, setBusy] = useState(false);
-  const active = useRef(null);
-  useEffect(() => () => active.current?.abort(), []);
-  async function prepare() {
-    if (active.current) return;
-    const controller = new AbortController();
-    active.current = controller;
-    setBusy(true);
-    try {
-      await prepareVisuals(deck.id, controller.signal, setMessage);
-      setMessage("");
-    } catch (error) {
-      if (!controller.signal.aborted) setMessage(error.message);
-    } finally {
-      active.current = null;
-      if (!controller.signal.aborted) {
-        setBusy(false);
-        revalidate();
-      }
-    }
-  }
-  const missing = deck.slides.filter((s) => !s.visualDescription).length;
-  return (
-    <section className="mt-4 space-y-2 rounded border bg-white p-3">
-      <h2 className="font-medium">Visual description · slide {selected + 1}</h2>
-      <p className="text-sm">
-        {deck.slides[selected].visualDescription ||
-          "No description saved for this slide yet."}
-      </p>
-      {missing > 0 && (
-        <Button variant="outline" size="sm" disabled={busy} onClick={prepare}>
-          Describe {missing} missing {missing === 1 ? "slide" : "slides"} with
-          Gemini
-        </Button>
-      )}
-      {message && (
-        <p role="status" className="text-sm">
-          {message}
-        </p>
-      )}
-    </section>
-  );
-}
-
 export default function Outline() {
   const { deck, file } = useLoaderData();
   const [index, select] = useState(0);
@@ -110,16 +58,19 @@ export default function Outline() {
             <h1 className="text-3xl font-semibold">{deck.name}</h1>
             <p>{deck.slide_count} slides</p>
           </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <AudienceHandout deck={deck} />
           <Button asChild>
             <Link to={`/decks/${deck.id}/present`} state={{ index }}>
               Present
             </Link>
           </Button>
+          </div>
         </div>
+        <HandoutQrSetup key={deck.id} deck={deck} />
         <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
           <div>
             <SlideStage file={file} page={index + 1} className="aspect-video" />
-            <VisualPreparation key={deck.id} deck={deck} selected={index} />
             <SpeakingCue
               key={deck.id + ":" + index}
               deck={deck}
