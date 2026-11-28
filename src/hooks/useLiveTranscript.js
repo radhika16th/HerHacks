@@ -26,7 +26,7 @@ export function useLiveTranscript() {
   }, [release]);
 
   const start = useCallback(
-    (onFinal) => {
+    (onFinal, onUpdate) => {
       if (!Recognition || active.current) return;
       const rec = new Recognition();
       active.current = rec;
@@ -34,11 +34,13 @@ export function useLiveTranscript() {
       rec.interimResults = true;
       rec.lang = "en-US";
       setError("");
+      let streamId;
       rec.onresult = (event) => {
         const partial = [];
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const result = event.results[i];
           const text = result[0].transcript.trim();
+          onUpdate?.({ id: streamId + ":" + i, text, final: result.isFinal });
           if (result.isFinal && text) onFinal(text);
           else partial.push(text);
         }
@@ -52,6 +54,7 @@ export function useLiveTranscript() {
       function listen() {
         if (active.current !== rec) return;
         try {
+          streamId = crypto.randomUUID();
           rec.start();
           setListening(true);
         } catch {

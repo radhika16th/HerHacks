@@ -30,7 +30,10 @@ function Studio({ deck, file, initialIndex }) {
   );
   const { start, stop, listening, interim, error, supported } =
     useLiveTranscript();
-  const geminiError = useGeminiNavigation(session, listening);
+  const { message: geminiError, onSpeech } = useGeminiNavigation(
+    session,
+    listening,
+  );
   const [report, setReport] = useState(null);
   const [elapsed, setElapsed] = useState(0);
   const [fullscreenError, setFullscreenError] = useState("");
@@ -79,7 +82,8 @@ function Studio({ deck, file, initialIndex }) {
         session.goTo(session.getState().index + 1);
       else if (["arrowleft", "pageup"].includes(key))
         session.goTo(session.getState().index - 1);
-      else if (key === "m") listening ? stop() : start(session.speech);
+      else if (key === "m")
+        listening ? stop() : start(session.speech, onSpeech);
       else if (key === "q") session.toggleMode();
       else if (key === "a") session.toggleAuto();
       else if (key === "f") void fullscreen();
@@ -88,7 +92,7 @@ function Studio({ deck, file, initialIndex }) {
     }
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
-  }, [session, listening, start, stop]);
+  }, [session, listening, start, stop, onSpeech]);
 
   function rehearsal() {
     if (rehearsing) {
@@ -96,7 +100,7 @@ function Studio({ deck, file, initialIndex }) {
       setReport(session.endRehearsal());
     } else {
       session.startRehearsal();
-      if (supported) start(session.speech);
+      if (supported) start(session.speech, onSpeech);
     }
   }
 
@@ -137,7 +141,9 @@ function Studio({ deck, file, initialIndex }) {
             </button>
             <button
               disabled={!supported}
-              onClick={() => (listening ? stop() : start(session.speech))}
+              onClick={() =>
+                listening ? stop() : start(session.speech, onSpeech)
+              }
             >
               {listening ? "Stop listening" : "Start listening"}
             </button>
