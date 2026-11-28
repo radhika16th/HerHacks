@@ -1,0 +1,730 @@
+/* Shared theme. */
+:root {
+    --ink: #26262b;
+    /* Main text. */
+    --muted: #6c6c75;
+    /* Secondary text. */
+    --bg: #f2f2f0;
+    /* App background. */
+    --panel: #fafaf9;
+    /* Toolbar and panel fill. */
+    --line: #dcdbd7;
+    /* Subtle separators. */
+    --accent: #6d4aff;
+    /* Selection and action violet. */
+    --accent-dark: #5a38e6;
+    /* Hover violet. */
+    font-family:
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        sans-serif;
+    /* Prefer the platform's interface font. */
+    color: var(--ink);
+    /* Default text color. */
+    font-size: 15px;
+    /* Base text size. */
+}
+
+/* All elements. */
+* {
+    box-sizing: border-box;
+    /* Include padding and borders in assigned dimensions. */
+}
+
+/* Document body. */
+body {
+    margin: 0;
+    /* Remove the browser margin. */
+    background: var(--bg);
+    /* Fill the viewport with the theme background. */
+}
+
+/* Form controls. */
+button,
+select,
+textarea {
+    font: inherit;
+    /* Match surrounding typography. */
+    color: inherit;
+    /* Match surrounding text color. */
+}
+
+/* Buttons. */
+button {
+    cursor: pointer;
+    /* Indicate a clickable control. */
+}
+
+/* Disabled buttons. */
+button:disabled {
+    cursor: default;
+    /* Use the normal cursor. */
+    opacity: 0.45;
+    /* Dim unavailable actions. */
+}
+
+/* Keyboard focus. */
+:focus-visible {
+    outline: 2px solid var(--accent);
+    /* Draw a visible focus ring. */
+    outline-offset: 2px;
+    /* Leave space between ring and control. */
+}
+
+/* Primary action. */
+button.primary {
+    background: var(--accent);
+    /* Apply the accent fill. */
+    color: #fff;
+    /* Keep the label legible. */
+    border: 0;
+    /* Remove the native border. */
+    border-radius: 8px;
+    /* Round the button. */
+    padding: 9px 18px;
+    /* Add room around the label. */
+    font-weight: 600;
+    /* Emphasize the main action. */
+}
+
+/* Primary action on hover. */
+button.primary:hover {
+    background: var(--accent-dark);
+    /* Darken the accent on hover. */
+}
+
+/* Secondary action. */
+button.secondary {
+    background: #fff;
+    /* Use a neutral surface. */
+    border: 1px solid var(--line);
+    /* Outline the secondary action. */
+    border-radius: 8px;
+    /* Round the corners. */
+    padding: 8px 14px;
+    /* Size the click target. */
+}
+
+/* Enabled secondary action on hover. */
+button.secondary:hover:not(:disabled) {
+    border-color: #bdbbb5;
+    /* Strengthen the outline. */
+}
+
+/* Low-emphasis action. */
+button.ghost {
+    background: none;
+    /* Let the toolbar show through. */
+    border: 0;
+    /* Remove the default border. */
+    padding: 6px 8px;
+    /* Pad the text target. */
+    border-radius: 6px;
+    /* Round its hover surface. */
+    color: var(--muted);
+    /* Use subdued text. */
+}
+
+/* Low-emphasis action on hover. */
+button.ghost:hover {
+    background: #e8e8e5;
+    /* Reveal a hover surface. */
+    color: var(--ink);
+    /* Increase text contrast. */
+}
+
+/* Upload screen. */
+.upload {
+    min-height: 100vh;
+    /* Fill at least the viewport. */
+    display: flex;
+    /* Lay out the upload controls. */
+    flex-direction: column;
+    /* Stack heading, drop zone, and sample. */
+    align-items: center;
+    /* Center the stack horizontally. */
+    justify-content: center;
+    /* Center it vertically. */
+    gap: 24px;
+    /* Separate the main controls. */
+    padding: 32px;
+    /* Leave space against the viewport edges. */
+}
+
+/* Upload heading. */
+.upload h1 {
+    font-size: clamp(28px, 4.5vw, 44px);
+    /* Scale between mobile and desktop sizes. */
+    font-weight: 650;
+    /* Emphasize the heading. */
+    letter-spacing: -0.025em;
+    /* Tighten the large lettering. */
+    margin: 0;
+    /* Remove default heading margins. */
+    text-align: center;
+    /* Center wrapped lines. */
+}
+
+/* Drop zone. */
+.drop {
+    width: min(560px, 100%);
+    /* Cap the width while fitting narrow screens. */
+    min-height: 240px;
+    /* Reserve space for a drop target. */
+    display: flex;
+    /* Lay out the contents. */
+    flex-direction: column;
+    /* Stack instructions and picker. */
+    align-items: center;
+    /* Center items horizontally. */
+    justify-content: center;
+    /* Center items vertically. */
+    gap: 14px;
+    /* Separate instructions from actions. */
+    border: 2px dashed #c6c4be;
+    /* Mark the drop boundary. */
+    border-radius: 14px;
+    /* Round the drop target. */
+    background: var(--panel);
+    /* Use the panel surface. */
+    padding: 32px;
+    /* Inset the contents. */
+    text-align: center;
+    /* Center wrapped instructions. */
+    transition:
+        border-color 0.15s,
+        background 0.15s;
+    /* Smooth the drag highlight. */
+}
+
+/* Active drop zone. */
+.drop.over {
+    border-color: var(--accent);
+    /* Highlight the drop boundary. */
+    background: #f1edff;
+    /* Tint the active target. */
+}
+
+/* Drop instruction. */
+.drop-title {
+    margin: 0;
+    /* Let the container control spacing. */
+    font-size: 17px;
+    /* Make the instruction prominent. */
+}
+
+/* Export hint. */
+.hint {
+    margin: 0;
+    /* Remove default paragraph margins. */
+    color: var(--muted);
+    /* De-emphasize supporting text. */
+    font-size: 14px;
+    /* Use a smaller label. */
+}
+
+/* Upload error. */
+.error {
+    margin: 0;
+    /* Remove default paragraph margins. */
+    color: #b3261e;
+    /* Signal an error. */
+    max-width: 560px;
+    /* Match the drop zone width. */
+    text-align: center;
+    /* Center wrapped feedback. */
+}
+
+/* Loading indicator. */
+.spinner {
+    width: 28px;
+    /* Set the ring width. */
+    height: 28px;
+    /* Match the ring height. */
+    border: 3px solid #e1ddf7;
+    /* Draw the pale ring. */
+    border-top-color: var(--accent);
+    /* Highlight the leading edge. */
+    border-radius: 50%;
+    /* Turn the border into a circle. */
+    animation: spin 0.8s linear infinite;
+    /* Rotate continuously while loading. */
+}
+
+/* Spinner animation. */
+@keyframes spin {
+
+    /* End frame. */
+    to {
+        transform: rotate(360deg);
+        /* Complete a full turn. */
+    }
+}
+
+/* Reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+
+    /* Loading indicator in reduced-motion mode. */
+    .spinner {
+        animation-duration: 2.4s;
+        /* Slow down the rotation. */
+    }
+}
+
+/* Preparation screen. */
+.editor {
+    height: 100vh;
+    /* Fill the viewport. */
+    display: grid;
+    /* Separate thumbnail and preview areas. */
+    grid-template-columns: 208px 1fr;
+    /* Reserve a fixed thumbnail column. */
+    grid-template-rows: 52px minmax(0, 1fr);
+    /* Reserve a toolbar row and fit the rest below. */
+}
+
+/* Deck toolbar. */
+.topbar {
+    grid-column: 1/-1;
+    /* Span both editor columns. */
+    display: flex;
+    /* Place actions in a row. */
+    align-items: center;
+    /* Center controls vertically. */
+    gap: 14px;
+    /* Space neighboring controls. */
+    padding: 0 14px;
+    /* Inset the ends of the toolbar. */
+    background: var(--panel);
+    /* Use the panel surface. */
+    border-bottom: 1px solid var(--line);
+    /* Separate toolbar from content. */
+}
+
+/* Filename. */
+.fname {
+    font-weight: 600;
+    /* Emphasize the deck name. */
+    overflow: hidden;
+    /* Clip overflow. */
+    text-overflow: ellipsis;
+    /* Show an ellipsis for long names. */
+    white-space: nowrap;
+    /* Keep the name on one line. */
+    min-width: 0;
+    /* Allow the flex item to shrink. */
+}
+
+/* Slide count. */
+.count {
+    color: var(--muted);
+    /* De-emphasize the count. */
+    flex: 1;
+    /* Use spare space before Present. */
+}
+
+/* Thumbnail strip. */
+.strip {
+    overflow-y: auto;
+    /* Allow scrolling through long decks. */
+    padding: 12px 10px;
+    /* Inset the thumbnails. */
+    background: var(--panel);
+    /* Use the panel surface. */
+    border-right: 1px solid var(--line);
+    /* Separate thumbnails from preview. */
+    display: flex;
+    /* Arrange thumbnails together. */
+    flex-direction: column;
+    /* Stack thumbnails vertically. */
+    gap: 8px;
+    /* Space neighboring thumbnails. */
+}
+
+/* Thumbnail button. */
+.thumb {
+    display: grid;
+    /* Lay out number and image. */
+    grid-template-columns: 22px 1fr;
+    /* Reserve room for the number. */
+    gap: 6px;
+    /* Separate number from image. */
+    align-items: start;
+    /* Align both at the top. */
+    background: none;
+    /* Keep the button transparent. */
+    border: 0;
+    /* Remove native border. */
+    padding: 4px;
+    /* Inset thumbnail contents. */
+    border-radius: 6px;
+    /* Round the click target. */
+    text-align: left;
+    /* Align thumbnail content to the left. */
+}
+
+/* Thumbnail number. */
+.num {
+    font-size: 12px;
+    /* Use a small label. */
+    color: var(--muted);
+    /* Keep unselected numbers subdued. */
+    padding-top: 2px;
+    /* Align with the image edge. */
+    text-align: right;
+    /* Line up page numbers. */
+}
+
+/* Thumbnail frame. */
+.thumb-img {
+    position: relative;
+    /* Anchor the absolute canvas wrapper. */
+    display: block;
+    /* Give the frame its own box. */
+    width: 100%;
+    /* Fill the thumbnail column. */
+    background: #fff;
+    /* Use a page-colored backing. */
+    box-shadow: 0 0 0 1px var(--line);
+    /* Outline the page. */
+}
+
+/* Selected thumbnail. */
+.thumb.sel .thumb-img {
+    box-shadow: 0 0 0 3px var(--accent);
+    /* Draw a violet selection ring. */
+}
+
+/* Selected page number. */
+.thumb.sel .num {
+    color: var(--accent);
+    /* Match the selection ring. */
+    font-weight: 600;
+    /* Emphasize the active page. */
+}
+
+/* Main editor column. */
+.center {
+    display: flex;
+    /* Lay out the preview and cue editor. */
+    flex-direction: column;
+    /* Stack them vertically. */
+    min-height: 0;
+    /* Allow the grid child to shrink. */
+    overflow-y: auto;
+    /* Scroll if content exceeds the viewport. */
+}
+
+/* Slide preview. */
+.preview {
+    position: relative;
+    /* Anchor its canvas wrapper. */
+    flex: 1 1 auto;
+    /* Allocate spare height to the page. */
+    min-height: 220px;
+    /* Keep the preview usable on short screens. */
+    margin: 20px 28px 12px;
+    /* Separate preview from adjacent controls. */
+}
+
+/* Page canvas wrapper. */
+.pv {
+    position: absolute;
+    /* Position inside the containing frame. */
+    inset: 0;
+    /* Fill all four edges. */
+    display: grid;
+    /* Use grid centering. */
+    place-items: center;
+    /* Center the fitted page on both axes. */
+}
+
+/* Rendered page. */
+.pv canvas {
+    background: #fff;
+    /* Provide a white page backing. */
+    box-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.12),
+        0 0 0 1px rgba(0, 0, 0, 0.05);
+    /* Separate the page edge from the surrounding workspace. */
+}
+
+/* Thumbnail canvas. */
+.thumb-img .pv canvas {
+    box-shadow: none;
+    /* Let the thumbnail frame supply its own outline. */
+}
+
+/* Cue and test controls. */
+.below {
+    flex: none;
+    /* Preserve the controls' natural height. */
+    width: min(820px, 100%);
+    /* Limit reading width. */
+    margin: 0 auto;
+    /* Center the panel. */
+    padding: 0 28px 20px;
+    /* Inset fields from the preview edges. */
+    display: flex;
+    /* Arrange the controls. */
+    flex-direction: column;
+    /* Stack fields vertically. */
+    gap: 8px;
+    /* Separate neighboring fields. */
+}
+
+/* Editor labels. */
+.below label {
+    font-weight: 600;
+    /* Emphasize field names. */
+}
+
+/* Optional marker. */
+.opt {
+    font-weight: 400;
+    /* Use regular label weight. */
+    color: var(--muted);
+    /* De-emphasize optional text. */
+    margin-left: 6px;
+    /* Separate from the label. */
+    font-size: 13px;
+    /* Use a smaller label. */
+}
+
+/* Cue input. */
+textarea {
+    width: 100%;
+    /* Fill the editor panel. */
+    resize: vertical;
+    /* Allow vertical resizing. */
+    border: 1px solid var(--line);
+    /* Outline the field. */
+    border-radius: 8px;
+    /* Round the input. */
+    padding: 10px 12px;
+    /* Inset typed text. */
+    background: #fff;
+    /* Use a white writing surface. */
+    line-height: 1.45;
+    /* Space multiline cues. */
+}
+
+/* Focused cue input. */
+textarea:focus {
+    outline: 2px solid var(--accent);
+    /* Identify the active field. */
+    border-color: transparent;
+    /* Avoid a competing border. */
+}
+
+/* Test disclosure. */
+.test {
+    margin-top: 6px;
+    /* Separate from the cue. */
+    border-top: 1px solid var(--line);
+    /* Delimit the test area. */
+    padding-top: 10px;
+    /* Inset content below the rule. */
+}
+
+/* Test disclosure label. */
+.test summary {
+    cursor: pointer;
+    /* Indicate that the disclosure opens. */
+    color: var(--muted);
+    /* De-emphasize this optional control. */
+}
+
+/* Test controls. */
+.test-body {
+    display: flex;
+    /* Arrange controls in a row. */
+    flex-wrap: wrap;
+    /* Wrap on narrow screens. */
+    align-items: center;
+    /* Align controls vertically. */
+    gap: 12px 16px;
+    /* Set row and column spacing. */
+    padding-top: 10px;
+    /* Separate from the disclosure label. */
+}
+
+/* Target selector. */
+.test-body select {
+    margin-left: 4px;
+    /* Separate from its label. */
+    padding: 6px 8px;
+    /* Inset the selected value. */
+    border: 1px solid var(--line);
+    /* Outline the selector. */
+    border-radius: 6px;
+    /* Round the selector. */
+    background: #fff;
+    /* Use a white control surface. */
+}
+
+/* Auto-navigation checkbox label. */
+.test-body .check {
+    font-weight: 400;
+    /* Keep the label at regular weight. */
+    display: flex;
+    /* Group checkbox and text. */
+    gap: 6px;
+    /* Separate checkbox from label. */
+    align-items: center;
+    /* Align checkbox and text vertically. */
+}
+
+/* Test feedback. */
+.status {
+    flex-basis: 100%;
+    /* Start feedback on its own row. */
+    margin: 0;
+    /* Remove paragraph margins. */
+    color: var(--muted);
+    /* Use supporting text color. */
+    min-height: 1.3em;
+    /* Reserve space even before a result. */
+    font-size: 14px;
+    /* Use compact feedback text. */
+}
+
+/* Narrow editor layout. */
+@media (max-width: 640px) {
+
+    /* Mobile editor. */
+    .editor {
+        grid-template-columns: 120px 1fr;
+        /* Reduce the sidebar width. */
+    }
+
+    /* Mobile preview. */
+    .preview {
+        margin: 12px;
+        /* Recover space around the slide. */
+    }
+
+    /* Mobile cue panel. */
+    .below {
+        padding: 0 12px 16px;
+        /* Reduce side padding. */
+    }
+}
+
+/* Presentation surface. */
+.present {
+    position: fixed;
+    /* Anchor to the viewport. */
+    inset: 0;
+    /* Cover the whole viewport. */
+    background: #0a0a0b;
+    /* Use a near-black stage. */
+    color: #fff;
+    /* Keep controls legible on the dark stage. */
+}
+
+/* Idle presentation. */
+.present.idle {
+    cursor: none;
+    /* Hide the cursor during inactivity. */
+}
+
+/* Slide stage. */
+.stage {
+    position: absolute;
+    /* Position within the presentation. */
+    inset: 0;
+    /* Use all available space. */
+}
+
+/* Floating toolbar. */
+.bar {
+    position: absolute;
+    /* Overlay controls on the slide. */
+    left: 50%;
+    /* Anchor its left edge at the midpoint. */
+    bottom: 22px;
+    /* Lift it above the bottom edge. */
+    transform: translateX(-50%);
+    /* Center by its own width. */
+    display: flex;
+    /* Arrange buttons in a row. */
+    align-items: center;
+    /* Align controls vertically. */
+    gap: 6px;
+    /* Space controls. */
+    padding: 6px 8px;
+    /* Inset the toolbar contents. */
+    background: rgba(32, 32, 36, 0.88);
+    /* Use a translucent dark surface. */
+    backdrop-filter: blur(8px);
+    /* Soften slide details behind controls. */
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    /* Add a subtle outline. */
+    border-radius: 12px;
+    /* Round the toolbar. */
+    transition: opacity 0.3s;
+    /* Fade as visibility changes. */
+}
+
+/* Idle toolbar. */
+.idle .bar {
+    opacity: 0;
+    /* Fade out the controls. */
+    pointer-events: none;
+    /* Allow pointer events to pass through. */
+}
+
+/* Toolbar buttons. */
+.bar button {
+    background: none;
+    /* Keep the default surface transparent. */
+    border: 0;
+    /* Remove native borders. */
+    color: #fff;
+    /* Use light labels. */
+    border-radius: 8px;
+    /* Round hover surfaces. */
+    padding: 6px 12px;
+    /* Size the click target. */
+    font-size: 14px;
+    /* Use compact labels. */
+}
+
+/* Enabled toolbar button on hover. */
+.bar button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+    /* Highlight the hovered action. */
+}
+
+/* Enabled automatic navigation. */
+.bar button.auto.on {
+    background: var(--accent);
+    /* Show the enabled state in violet. */
+}
+
+/* Slide position. */
+.bar .pos {
+    padding: 0 8px;
+    /* Separate the count from buttons. */
+    font-size: 14px;
+    /* Use compact text. */
+    font-variant-numeric: tabular-nums;
+    /* Keep digit widths consistent. */
+    white-space: nowrap;
+    /* Keep the count on one line. */
+}
+
+/* Toolbar separator. */
+.bar .sep {
+    width: 1px;
+    /* Draw a thin divider. */
+    height: 20px;
+    /* Limit divider height. */
+    background: rgba(255, 255, 255, 0.18);
+    /* Use a subtle light rule. */
+    margin: 0 4px;
+    /* Separate adjacent groups. */
+}
