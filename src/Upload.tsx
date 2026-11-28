@@ -1,41 +1,42 @@
-import { useRef, useState, type DragEvent } from 'react'; // Track the file picker and drag highlight.
-import { loadSample, openFile, useViewer } from './store'; // Use the same loader for both upload paths.
+import { useRef, useState, type DragEvent } from 'react';
+import { loadSample, openFile, useViewer } from './store';
 
 export function Upload() {
-    const { loading, error } = useViewer(); // Read progress and validation feedback.
-    const input = useRef<HTMLInputElement>(null); // Let the visible button open the native picker.
-    const [dragging, setDragging] = useState(false); // Highlight the drop zone during a drag.
+    const { loading, error } = useViewer();
+    const input = useRef<HTMLInputElement>(null); // hidden file input opened by the Choose PDF button
+    const [dragging, setDragging] = useState(false);
 
+    // Both the file picker and the drop zone use this to open a deck
     function pick(file?: File) {
         if (file && !loading) {
-            void openFile(file); // Ignore empty selections and duplicate attempts.
+            void openFile(file);
         }
     }
 
     function handleDrop(event: DragEvent<HTMLDivElement>) {
-        event.preventDefault(); // Keep the browser from opening the dropped PDF in this tab.
-        setDragging(false); // Restore the default border after release.
-        pick(event.dataTransfer.files[0]); // The viewer opens one deck at a time.
+        event.preventDefault(); // keep the browser from opening the PDF in this tab
+        setDragging(false);
+        pick(event.dataTransfer.files[0]); // open the first file if several were dropped
     }
 
     return (
         <main className="upload">
-            {/* Explain the purpose before asking for a file. */}
             <h1>Present your slides hands-free.</h1>
-            {/* Highlight while dragging and expose loading state to assistive technology. */}
+
+            {/* Highlight the drop zone while a file is dragged over it */}
             <div
                 className={dragging ? 'drop over' : 'drop'}
                 aria-busy={loading}
                 onDragOver={(event) => {
-                    event.preventDefault(); // Allow a drop on this element.
-                    setDragging(true); // Show the active drop target.
+                    event.preventDefault(); // allow this element to receive the drop
+                    setDragging(true);
                 }}
                 onDragLeave={() => setDragging(false)}
                 onDrop={handleDrop}
             >
+                {/* Show progress while the PDF opens */}
                 {loading ? (
                     <>
-                        {/* Pair the visual spinner with an announced status message. */}
                         <div className="spinner" />
                         <p className="drop-title" role="status">
                             Opening your deck…
@@ -43,34 +44,37 @@ export function Upload() {
                     </>
                 ) : (
                     <>
-                        {/* Offer both drag-and-drop and a keyboard-accessible picker. */}
                         <p className="drop-title">Drag and drop a PDF here</p>
+
                         <button className="primary" onClick={() => input.current?.click()}>
                             Choose PDF
                         </button>
-                        {/* Tell users how to prepare decks from other apps. */}
-                        <p className="hint">Export your PowerPoint, Google Slides, or Canva deck as a PDF.</p>
+
+                        <p className="hint">
+                            Export your PowerPoint, Google Slides, or Canva deck as a PDF.
+                        </p>
                     </>
                 )}
-                {/* The native input supplies the file and can reopen the same file after an error. */}
+
                 <input
                     ref={input}
                     type="file"
                     hidden
                     accept="application/pdf,.pdf"
                     onChange={(event) => {
-                        pick(event.currentTarget.files?.[0]); // Read the selected file before clearing the picker.
-                        event.currentTarget.value = ''; // Allow selecting the same filename again.
+                        pick(event.currentTarget.files?.[0]);
+                        event.currentTarget.value = ''; // allow the same PDF to be selected again
                     }}
                 />
             </div>
-            {/* Announce load errors when present. */}
+
+            {/* Show the error from the store if the deck could not be opened */}
             {error && (
                 <p role="alert" className="error">
                     {error}
                 </p>
             )}
-            {/* Open the bundled demo through the normal PDF-loading path. */}
+
             <button className="secondary" disabled={loading} onClick={loadSample}>
                 Try a sample deck
             </button>

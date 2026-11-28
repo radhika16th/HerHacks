@@ -1,91 +1,112 @@
-import { useCallback, useEffect, useRef, useState } from 'react'; // Manage toolbar visibility and keyboard events.
-import { PageView } from './PageView'; // Draw slides with the same renderer used by the editor.
-import { exitPresenting, next, prev, toggleAuto, useViewer } from './store'; // Shared presentation actions.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { PageView } from './PageView';
+import { exitPresenting, next, prev, toggleAuto, useViewer } from './store';
 
 export function Present() {
-  const { doc, slides, current, autoEnabled } = useViewer(); // Read the currently visible slide.
-  const [visible, setVisible] = useState(true); // Show the controls when presenting starts.
-  const timer = useRef<number | undefined>(undefined); // Keep the pending hide timeout across renders.
-  const wake = useCallback(() => {
-    setVisible(true); // Bring the toolbar back when the presenter interacts.
-    window.clearTimeout(timer.current); // Restart the inactivity countdown.
-    timer.current = window.setTimeout(() => setVisible(false), 2500); // Hide after 2.5 idle seconds.
-  }, []);
+    const { doc, slides, current, autoEnabled } = useViewer();
+    const [visible, setVisible] = useState(true); // toolbar starts visible
+    const timer = useRef<number | undefined>(undefined); // ID of the timer that hides the toolbar
 
-  useEffect(() => {
-    wake(); // Start the first countdown.
+    // Show the toolbar and restart its 2.5-second timer whenever the presenter interacts
+    const wake = useCallback(() => {
+        setVisible(true);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setVisible(false), 2500);
+    }, []);
 
-    function handleKey(event: KeyboardEvent) {
-      switch (event.key) {
-        case 'ArrowRight':
-          next(); // Advance one slide within bounds.
-          break;
-        case 'ArrowLeft':
-          prev(); // Go back one slide within bounds.
-          break;
-        case ' ':
-          if (!event.repeat) {
-            toggleAuto(); // Holding Space should toggle only once.
-          }
-          break;
-        case 'Escape':
-          exitPresenting(); // Return to the editor on this slide.
-          return;
-        default:
-          return; // Leave unrelated browser shortcuts alone.
-      }
+    useEffect(() => {
+        wake(); // start the timer when presentation mode opens
 
-      event.preventDefault(); // Prevent scrolling or activating a focused button for handled shortcuts.
-      wake(); // Show controls after a navigation shortcut.
+        // Handle slide navigation and presentation shortcuts
+        function handleKey(event: KeyboardEvent) {
+            switch (event.key) {
+                case 'ArrowRight':
+                    next();
+                    break;
+
+                case 'ArrowLeft':
+                    prev();
+                    break;
+
+                case ' ':
+                    // Toggle once per press, even if the presenter holds down Space
+                    if (!event.repeat) {
+                        toggleAuto();
+                    }
+                    break;
+
+                case 'Escape':
+                    exitPresenting(); // return to the editor on the current slide
+                    return;
+
+                default:
+                    return;
+            }
+
+            // Keep the arrow keys and Space from scrolling the page or activating a button
+            event.preventDefault();
+            wake();
+        }
+
+        window.addEventListener('keydown', handleKey);
+
+        // Remove the shortcuts and cancel the timer when the presenter exits
+        return () => {
+            window.removeEventListener('keydown', handleKey);
+            window.clearTimeout(timer.current);
+        };
+    }, [wake]);
+
+    if (!doc) {
+        return null;
     }
 
-    window.addEventListener('keydown', handleKey); // Keyboard controls work across the presentation.
-    return () => {
-      window.removeEventListener('keydown', handleKey); // Shortcuts apply only in presentation mode.
-      window.clearTimeout(timer.current); // Cancel the timer when returning to the editor.
-    };
-  }, [wake]);
+    return (
+        <div className={visible ? 'present' : 'present idle'} onMouseMove={wake}>
+            {/* Fit the current slide to the stage using its original aspect ratio */}
+            <div className="stage">
+                <PageView doc={doc} index={current} aspect={slides[current].aspect} />
+            </div>
 
-  if (!doc) {
-    return null; // Wait for a loaded document before accessing a slide.
-  }
+            {/* Moving the mouse brings these controls back into view */}
+            <div
+                className="bar"
+                role="toolbar"
+                aria-label="Presentation controls"
+                onMouseDown={(event) => event.preventDefault()}
+            >
+                <button onClick={prev} disabled={current === 0} aria-label="Previous slide">
+                    ‹
+                </button>
 
-  return (
-    <div className={visible ? 'present' : 'present idle'} onMouseMove={wake}>
-      {/* Fit the current page to the entire available stage. */}
-      <div className="stage">
-        <PageView doc={doc} index={current} aspect={slides[current].aspect} />
-      </div>
-      {/* Mouse controls share the same navigation functions as the keyboard. */}
-      <div
-        className="bar"
-        role="toolbar"
-        aria-label="Presentation controls"
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        <button onClick={prev} disabled={current === 0} aria-label="Previous slide">
-          ‹
-        </button>
-        {/* Announce the human-readable position when slides change. */}
-        <span className="pos" aria-live="polite">
-          Slide {current + 1} of {slides.length}
-        </span>
-        <button onClick={next} disabled={current === slides.length - 1} aria-label="Next slide">
-          ›
-        </button>
-        <span className="sep" />
-        {/* Keep button appearance, accessible state, and label in sync. */}
-        <button
-          className={autoEnabled ? 'auto on' : 'auto'}
-          aria-pressed={autoEnabled}
-          onClick={toggleAuto}
-        >
-          Auto-navigation {autoEnabled ? 'on' : 'paused'}
-        </button>
-        <span className="sep" />
-        {/* Leave fullscreen and restore the editor. */}
-        <button onClick={exitPresenting}>Exit</button>
-      </div>
-    </div>
-  );
+                {/* Slide indexes start at 0, so add 1 for the displayed number */}
+                <span className="pos" aria-live="polite">
+                    Slide {current + 1} of {slides.length}
+                </span>
+
+                <button
+                    onClick={next}
+                    disabled={current === slides.length - 1}
+                    aria-label="Next slide"
+                >
+                    ›
+                </button>
+
+                <span className="sep" />
+
+                {/* Pausing auto-navigation still lets the presenter change slides manually */}
+                <button
+                    className={autoEnabled ? 'auto on' : 'auto'}
+                    aria-pressed={autoEnabled}
+                    onClick={toggleAuto}
+                >
+                    Auto-navigation {autoEnabled ? 'on' : 'paused'}
+                </button>
+
+                <span className="sep" />
+
+                <button onClick={exitPresenting}>Exit</button>
+            </div>
+        </div>
+    );
 }

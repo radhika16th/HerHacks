@@ -1,51 +1,57 @@
-import * as pdfjs from 'pdfjs-dist'; // The PDF reader and renderer.
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'; // Vite resolves the worker asset.
+import * as pdfjs from 'pdfjs-dist'; // PDF reader
+import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl; // Give PDF.js the matching worker URL.
+pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-export type PDFDoc = pdfjs.PDFDocumentProxy; // Handle shared by all slide canvases.
+export type PDFDoc = pdfjs.PDFDocumentProxy;
 
 export interface SlideData {
-    index: number; // Zero-based position used by the viewer and speech matcher.
-    text: string; // Searchable text extracted from the PDF page.
-    cue: string; // Optional words the presenter associates with this slide.
-    aspect: number; // Page width divided by height, used to fit the preview.
+    index: number; // position used by the viewer
+    text: string; // searchable text extracted from the PDF page
+    cue: string; // optional words the presenter associates with this slide
+    aspect: number; 
 }
 
-// Read pages in deck order so an array index always identifies the corresponding slide.
+// Read pages in deck order
 export async function openPdf(data: ArrayBuffer) {
-    const doc = await pdfjs.getDocument({ data }).promise; // Wait for a readable document.
+    const doc = await pdfjs.getDocument({ data }).promise; // wait for a readable document
 
     try {
-        // A deck needs at least one page for the viewer to select.
+        // A deck needs at least one page for the viewer to select
 
         if (!doc.numPages) {
             throw new Error('The PDF contains no pages.');
         }
 
-        const slides: SlideData[] = []; // Accumulate metadata without rendering any canvases.
+        const slides: SlideData[] = [];
 
+        // Extract text and aspect ratio for each page in the PDF
         for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber++) {
-            const page = await doc.getPage(pageNumber); // PDF.js numbers pages starting at one.
-            const { width, height } = page.getViewport({ scale: 1 }); // Respect page rotation.
-            const content = await page.getTextContent(); // Includes text runs and occasional markers.
-            const text = content.items
-                .map((item) => ('str' in item ? item.str : '')) // Only text runs contain printable text.
-                .join(' ') // Separate adjacent runs.
-                .replace(/\s+/g, ' ') // Normalize line breaks and repeated spaces for matching.
-                .trim(); // Remove whitespace at the edges.
+            const page = await doc.getPage(pageNumber);
 
+            // Get the page's dimensions and text content
+            const { width, height } = page.getViewport({ scale: 1 });
+            const content = await page.getTextContent();
+
+            // normalize the text by: joining all items, replacing multiple spaces with a single space, and trimming whitespace
+            const text = content.items
+                .map((item) => ('str' in item ? item.str : ''))
+                .join(' ') 
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            // Store the slide data in the slides array
             slides.push({
-                index: pageNumber - 1, // Convert to the viewer's indexing convention.
-                text, // Keep the normalized text available even before cues are entered.
-                cue: '', // The presenter can fill this in on the Prepare screen.
-                aspect: width / height, // Keep each page's own proportions.
+                index: pageNumber - 1,
+                text, 
+                cue: '', 
+                aspect: width / height, 
             });
         }
 
-        return { doc, slides }; // The store takes ownership of this document.
+        return { doc, slides }; 
     } catch (error) {
-        await doc.destroy(); // Release the worker if metadata extraction failed partway through.
-        throw error; // Let the upload screen report the load failure.
+        await doc.destroy(); 
+        throw error; 
     }
 }

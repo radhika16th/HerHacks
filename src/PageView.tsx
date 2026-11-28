@@ -3,84 +3,102 @@ import type { RenderTask } from 'pdfjs-dist';
 import type { PDFDoc } from './pdf';
 
 interface PageViewProps {
-    doc: PDFDoc; // The document shared by thumbnails, preview, and presentation.
-    index: number; // Zero-based slide to draw.
-    aspect: number; // Width divided by height for this page.
+    doc: PDFDoc; // instance of the PDF document
+    index: number; // index of the slide to draw
+    aspect: number; // aspect ratio of the slide (width / height)
 }
 
 export function PageView({ doc, index, aspect }: PageViewProps) {
-    const container = useRef<HTMLDivElement>(null); // Measure the space allocated by the layout.
-    const canvas = useRef<HTMLCanvasElement>(null); // Draw the PDF page into this element.
-    const [size, setSize] = useState({ width: 0, height: 0 }); // Wait for the first layout measurement.
+    const container = useRef<HTMLDivElement>(null); 
+    const canvas = useRef<HTMLCanvasElement>(null); // Draw the PDF page into this element
+    const [size, setSize] = useState({ width: 0, height: 0 }); 
 
     useEffect(() => {
-        const element = container.current; // Capture the mounted wrapper once.
+        // Observe the container for size changes and update the size state accordingly
+        const element = container.current;
 
         if (!element) {
-            return; // Observe only a mounted DOM node.
+            return;
         }
 
+        // Create a ResizeObserver to track changes in the container's size
         const observer = new ResizeObserver(([entry]) => {
-            const { width, height } = entry.contentRect; // Available space in CSS pixels.
+            const { width, height } = entry.contentRect;
 
-            setSize({ width, height }); // Refit the slide whenever that space changes.
+            setSize({ width, height }); 
         });
 
-        observer.observe(element); // Covers resizes in the editor and fullscreen.
-        return () => observer.disconnect(); // Stop listening when this preview unmounts.
+        observer.observe(element);
+        // Stop listening when this preview unmounts
+        return () => observer.disconnect();
     }, []);
 
     useEffect(() => {
-        const surface = canvas.current; // Use the canvas associated with this effect.
+        // get the canvas and context for drawing
+        const surface = canvas.current; 
 
         if (!surface || !size.width || !size.height) {
-            return; // The page needs a measurable target.
+            return;
         }
 
-        const context = surface.getContext('2d'); // PDF.js paints with a 2D drawing context.
+        // Get the 2D drawing context from the canvas
+        const context = surface.getContext('2d'); 
 
         if (!context) {
-            return; // Skip drawing if 2D rendering is unavailable.
+            return; // Skip drawing if 2D rendering is unavailable
         }
 
-        const width = Math.min(size.width, size.height * aspect); // Fit the whole page inside the box.
-        let obsolete = false; // A newer slide may be requested while getPage is pending.
-        let task: RenderTask | undefined; // Cleanup can cancel a render once it has started.
+        // Calculate the width to fit the whole page inside the box while maintaining aspect ratio
+        const width = Math.min(size.width, size.height * aspect);
 
+        // A newer slide may be requested while getPage is pending, so we need to track if the current render is obsolete
+        let obsolete = false; 
+        let task: RenderTask | undefined;
+
+        // Draw the slide on the canvas
         async function draw(target: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
-            const page = await doc.getPage(index + 1); // PDF.js uses one-based page numbers.
+            // Get the page from the PDF document
+            const page = await doc.getPage(index + 1);
 
             if (obsolete) {
-                return; // Never paint an old page onto the new slide.
+                return; // Never paint an old page onto the new slide
             }
 
-            const natural = page.getViewport({ scale: 1 }); // Measure the unscaled page.
-            const scale = (width * (window.devicePixelRatio || 1)) / natural.width; // Keep text sharp on HiDPI screens.
-            const viewport = page.getViewport({ scale }); // Pixel dimensions for the actual bitmap.
+            // Measure the unscaled page and calculate the scale to keep text sharp
+            const natural = page.getViewport({ scale: 1 });
+            const scale = (width * (window.devicePixelRatio || 1)) / natural.width;
+            const viewport = page.getViewport({ scale });
 
-            target.width = Math.floor(viewport.width); // Allocate the horizontal backing pixels.
-            target.height = Math.floor(viewport.height); // Allocate the vertical backing pixels.
-            target.style.width = width + 'px'; // Show the bitmap at its intended layout width.
-            target.style.height = width / aspect + 'px'; // Preserve page proportions.
-            task = page.render({ canvasContext: ctx, viewport }); // Start drawing into this canvas.
-            await task.promise; // Surface any failure through the handler below.
+            // Set the canvas dimensions and style to match the calculated viewport
+            target.width = Math.floor(viewport.width); // horizontal backing pixels
+            target.height = Math.floor(viewport.height); // vertical backing pixels
+
+            // Set the canvas style to maintain the intended layout width and preserve page proportions
+            target.style.width = width + 'px'; // 
+            target.style.height = width / aspect + 'px';
+
+            // start drawing
+            task = page.render({ canvasContext: ctx, viewport });
+            // await the render task to complete and see if there are any errors during rendering
+            await task.promise;
         }
 
+        // Start the drawing process and handle any errors that may occur during rendering
         void draw(surface, context).catch((error) => {
             if (!obsolete) {
-                console.error('Could not render slide', index + 1, error); // Ignore expected cancellations.
+                console.error('Could not render slide', index + 1, error); // Ignore expected cancellations
             }
         });
 
         return () => {
-            obsolete = true; // Invalidate any pending page lookup.
-            task?.cancel(); // Stop active drawing before reusing the canvas.
+            obsolete = true; // Invalidate any pending page lookup
+            task?.cancel(); // Stop active drawing before reusing the canvas
         };
-    }, [doc, index, aspect, size]); // Redraw when the page or available space changes.
+    }, [doc, index, aspect, size]); // Redraw when the page or available space changes
 
     return (
         <div className="pv" ref={container}>
-            {/* The wrapper centers the canvas inside any of the three viewer layouts. */}
+            {/* the canvas */}
             <canvas ref={canvas} aria-label={`Slide ${index + 1}`} />
         </div>
     );

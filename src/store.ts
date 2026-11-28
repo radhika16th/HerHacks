@@ -1,210 +1,228 @@
-import { useSyncExternalStore } from 'react'; // Keep React synchronized with the shared state.
-import { openPdf, type PDFDoc, type SlideData } from './pdf'; // Load the document and slide metadata.
+import { useSyncExternalStore } from 'react';
+import { openPdf, type PDFDoc, type SlideData } from './pdf';
 
-export type View = 'upload' | 'prepare' | 'present'; // Screens supported by App.
+export type View = 'upload' | 'prepare' | 'present';
 
+// State shared by the upload, preparation, and presentation screens
 export interface ViewerState {
-    view: View; // Screen currently mounted.
-    loading: boolean; // Whether a deck is being opened.
-    error: string | null; // Message shown on the upload screen.
-    fileName: string; // Label displayed above the editor.
-    doc: PDFDoc | null; // Live PDF.js document used for rendering.
-    slides: SlideData[]; // Ordered metadata and speaking cues.
-    current: number; // Selected slide, starting at zero.
-    autoEnabled: boolean; // Controls automatic jumps independently of manual navigation.
+    view: View;
+    loading: boolean;
+    error: string | null;
+    fileName: string;
+    doc: PDFDoc | null; // PDF document used to render the slides
+    slides: SlideData[]; // extracted text, speaking cue, and aspect ratio for each slide
+    current: number; // index of the selected slide, starting at 0
+    autoEnabled: boolean; // whether the speech matcher can change slides
 }
 
-// The matcher receives one of these outcomes for each navigation request.
+// Possible results when the speech matcher requests a slide
 export type AutoResult = 'accepted' | 'same' | 'paused' | 'invalid' | 'no-deck';
 
+// Start on the upload screen with no deck open
 const initialState: ViewerState = {
-    view: 'upload', // Start at the file picker.
-    loading: false, // No pending file read.
-    error: null, // No error to display.
-    fileName: '', // No deck title yet.
-    doc: null, // No document to render.
-    slides: [], // No extracted pages yet.
-    current: 0, // Select the first slide when a deck opens.
-    autoEnabled: true, // Enable speech-driven navigation for new decks.
+    view: 'upload',
+    loading: false,
+    error: null,
+    fileName: '',
+    doc: null,
+    slides: [],
+    current: 0,
+    autoEnabled: true,
 };
 
-let state = initialState; // Replace this snapshot on every update.
-let loadId = 0; // Only the latest open request may install a document.
-const listeners = new Set<() => void>(); // React and external subscribers share notifications.
+let state = initialState;
+let loadId = 0; // identifies the latest request to open a deck
+const listeners = new Set<() => void>();
 
+// Merge the changed fields into the state, then notify everyone listening
 function update(changes: Partial<ViewerState>) {
-    state = { ...state, ...changes }; // Keep fields the caller did not change.
-    listeners.forEach((notify) => notify()); // Let subscribers read the new snapshot.
+    state = { ...state, ...changes };
+    listeners.forEach((notify) => notify());
 }
 
-export const getState = () => state; // Return the same object until the next update.
+export const getState = () => state;
 
 export function subscribe(notify: () => void) {
-    listeners.add(notify); // Register a callback for future updates.
+    listeners.add(notify);
+
+    // Return a cleanup function so the caller can stop listening
     return () => {
         listeners.delete(notify);
-    }; // Remove it when the subscriber disconnects.
+    };
 }
 
-export const useViewer = () => useSyncExternalStore(subscribe, getState); // React entry point.
+// React components use this hook to read the state and receive updates
+export const useViewer = () => useSyncExternalStore(subscribe, getState);
 
-// Both the file picker and the sample deck use the same loading and error handling.
+// Open a PDF using bytes from either an uploaded file or the sample deck
 async function load(readBytes: () => Promise<ArrayBuffer>, fileName: string) {
-    const request = ++loadId; // Remember which request owns the eventual result.
-
-    update({ loading: true, error: null }); // Clear feedback from earlier attempts.
+    const request = ++loadId;
+    update({ loading: true, error: null });
 
     try {
-        const { doc, slides } = await openPdf(await readBytes()); // Parse bytes from either source.
+        const { doc, slides } = await openPdf(await readBytes());
 
+        // A different deck may have been opened or closed while this PDF was loading
         if (request !== loadId) {
-            await doc.destroy(); // A newer request or a closed deck superseded this one.
+            await doc.destroy();
             return;
         }
 
-        const previous = state.doc; // Release the previous document after switching snapshots.
-
-        // Start the new deck on slide one with automatic navigation enabled.
+        // Switch to the new deck before releasing the previous PDF
+        const previous = state.doc;
         update({ ...initialState, view: 'prepare', doc, slides, fileName });
-        void previous?.destroy(); // Its canvases no longer need its worker.
+        void previous?.destroy();
     } catch (error) {
+        // An older request's error should not appear on the current deck
         if (request !== loadId) {
-            return; // Ignore errors from obsolete requests.
+            return;
         }
 
-        // PDF.js identifies protected documents with this error name.
-
+        // Give the presenter specific instructions if the PDF requires a password
         const locked = error instanceof Error && error.name === 'PasswordException';
         const message = locked
             ? 'This PDF is password protected. Export an unprotected copy and try again.'
             : 'We couldn’t read that file. Make sure it’s a valid PDF exported from your slides app, then try again.';
-        update({ loading: false, error: message }); // Allow another upload attempt.
+
+        update({ loading: false, error: message });
     }
 }
 
 export function openFile(file: File) {
+    // Accept a PDF by its file type or extension because the browser may omit the type
     if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
         update({ error: 'That file isn’t a PDF. Export your deck as a PDF and try again.' });
-        return; // Accept either the PDF media type or a PDF filename.
+        return;
     }
 
-    return load(() => file.arrayBuffer(), file.name); // Read the chosen local file.
+    return load(() => file.arrayBuffer(), file.name);
 }
 
 export function loadSample() {
     return load(async () => {
-        const response = await fetch(import.meta.env.BASE_URL + 'sample.pdf'); // Support subpath deployments.
+        // Use the app's base URL so the sample also works when hosted in a subfolder
+        const response = await fetch(import.meta.env.BASE_URL + 'sample.pdf');
 
         if (!response.ok) {
             throw new Error('Could not load the sample PDF.');
         }
 
-        return response.arrayBuffer(); // Pass sample bytes through the regular PDF reader.
+        return response.arrayBuffer();
     }, 'CueSlide sample.pdf');
 }
 
 export function closeDeck() {
-    loadId++; // Prevent an outstanding load from reopening the editor.
-    exitPresenting(); // Restore normal browser viewing if necessary.
+    loadId++; // prevent a pending load from reopening the deck after it closes
+    exitPresenting();
 
-    const previous = state.doc; // Retain the handle long enough to release it.
-
-    update(initialState); // Clear all deck-specific data together.
-    void previous?.destroy(); // Release PDF.js resources.
+    // Keep a reference to the PDF so we can release it after resetting the viewer
+    const previous = state.doc;
+    update(initialState);
+    void previous?.destroy();
 }
 
-// Guard both manual and automatic navigation with the same bounds check.
+// Both manual and automatic navigation use this check to stay within the deck
 function isValidIndex(index: number) {
     return Number.isInteger(index) && index >= 0 && index < state.slides.length;
 }
 
 export function goTo(index: number) {
     if (isValidIndex(index)) {
-        update({ current: index }); // Manual jumps work even while paused.
+        update({ current: index });
     }
 }
 
-export const next = () => goTo(state.current + 1); // Stop naturally at the last slide.
-export const prev = () => goTo(state.current - 1); // Stop naturally at the first slide.
-export const setAuto = (enabled: boolean) => update({ autoEnabled: enabled }); // Set explicitly.
-export const toggleAuto = () => setAuto(!state.autoEnabled); // Used by Space and the toolbar.
+export const next = () => goTo(state.current + 1);
+export const prev = () => goTo(state.current - 1);
+
+// The checkbox sets auto-navigation directly, while Space and the toolbar toggle it
+export const setAuto = (enabled: boolean) => update({ autoEnabled: enabled });
+export const toggleAuto = () => setAuto(!state.autoEnabled);
 
 export function setCue(index: number, cue: string) {
-    const slides = state.slides.map(
-        (slide) => (slide.index === index ? { ...slide, cue } : slide), // Copy only the edited slide.
+    // Copy the edited slide with its new cue and keep the other slides as they are
+    const slides = state.slides.map((slide) =>
+        slide.index === index ? { ...slide, cue } : slide,
     );
 
-    update({ slides }); // Publish the revised cue to the editor and matcher.
+    update({ slides });
 }
 
+// Handle a speech match and tell the caller whether the slide changed
 export function requestAutoSlide(index: number): AutoResult {
     if (!state.doc) {
-        return 'no-deck'; // There is nothing to navigate.
+        return 'no-deck';
     }
 
     if (!isValidIndex(index)) {
-        return 'invalid'; // Reject missing or fractional slide indexes.
+        return 'invalid';
     }
 
     if (!state.autoEnabled) {
-        return 'paused'; // Respect the presenter's pause control.
+        return 'paused'; // the presenter can still change slides manually
     }
 
     if (index === state.current) {
-        return 'same'; // Already displaying the requested slide.
+        return 'same';
     }
 
-    update({ current: index }); // The editor and presentation share this selection.
-    return 'accepted'; // Report a successful automatic jump.
+    update({ current: index });
+    return 'accepted';
 }
 
+// Give the matcher each slide's index, extracted PDF text, and optional speaking cue
 export const getMatchingSlides = () =>
-    state.slides.map(({ index, text, cue }) => ({ index, text, cue })); // Public matcher data.
+    state.slides.map(({ index, text, cue }) => ({ index, text, cue }));
 
-let fullscreenActive = false; // Track whether this presentation actually entered fullscreen.
+let fullscreenActive = false; // fullscreen state from the previous browser event
 
 export function startPresenting() {
-    update({ view: 'present' }); // Also works when browser fullscreen is unavailable.
+    // Open the presentation view before asking the browser to enter fullscreen
+    update({ view: 'present' });
+
     void document.documentElement.requestFullscreen?.().catch(() => {
-        // The presentation still fills the browser viewport when permission is declined.
+        // If the browser declines, the presenter can still use the current window
     });
 }
 
 export function exitPresenting() {
     if (state.view !== 'present') {
-        return; // Handle repeated exit events safely.
+        return;
     }
 
-    update({ view: 'prepare' }); // Keep the current slide selected in the editor.
+    update({ view: 'prepare' }); // return to the editor on the same slide
 
     if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {
-            // The browser may already be leaving fullscreen after Escape.
+            // The browser may already be leaving fullscreen after Escape
         });
     }
 }
 
+// Return to the editor if the presenter exits fullscreen through the browser
 document.addEventListener('fullscreenchange', () => {
-    const active = Boolean(document.fullscreenElement); // Read the browser's actual state.
+    const active = Boolean(document.fullscreenElement);
 
     if (fullscreenActive && !active) {
-        exitPresenting(); // Native Escape should reopen the editor.
+        exitPresenting();
     }
 
-    fullscreenActive = active; // Remember this transition for the next event.
+    fullscreenActive = active;
 });
 
+// Functions the speech matcher can access through window.cueSlide
 const matcherApi = {
-    requestAutoSlide, // Submit a zero-based slide index.
-    getSlides: getMatchingSlides, // Read text and cues for every slide.
-    getCurrentSlide: () => state.current, // Read the currently selected index.
-    subscribe, // Listen for changes and receive an unsubscribe callback.
+    requestAutoSlide,
+    getSlides: getMatchingSlides,
+    getCurrentSlide: () => state.current,
+    subscribe,
 };
 
+// Tell TypeScript which functions are available on window.cueSlide
 declare global {
     interface Window {
-        cueSlide: typeof matcherApi; // Type the integration used by browser-side matchers.
+        cueSlide: typeof matcherApi;
     }
 }
 
-window.cueSlide = matcherApi; // Expose the same actions the React UI uses.
+window.cueSlide = matcherApi;
