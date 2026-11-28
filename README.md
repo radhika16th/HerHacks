@@ -25,8 +25,8 @@ Use Node.js 22 or newer, npm, and a microphone-capable browser. The following co
 2. For further reading, install the WebRouter CLI in the location QDeck checks by default.
 
    ```sh
-   python3 -m venv "$HOME/.venvs/cueline-webrouter"
-   "$HOME/.venvs/cueline-webrouter/bin/python" -m pip install webrouter==0.16.0
+   python3 -m venv "$HOME/.venvs/qdeck-webrouter"
+   "$HOME/.venvs/qdeck-webrouter/bin/python" -m pip install webrouter==0.16.0
    ```
 
 3. Create `.env.local` in the project root and add your Gemini API key. Keep this file private and out of Git. If your WebRouter search provider needs credentials, configure those for the CLI as well.

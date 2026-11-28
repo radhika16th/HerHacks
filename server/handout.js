@@ -104,7 +104,7 @@ export function handoutMiddleware() {
       reply(200, { url: address + path });
     } catch (error) {
       reply(503, { error: error.code === "EADDRINUSE"
-        ? "Port 4174 is busy. Close the other Cueline server and restart this one."
+        ? "Port 4174 is busy. Close the other QDeck server and restart this one."
         : "Could not start PDF sharing. Check your Wi-Fi connection and publish again." });
     }
   };

@@ -38,8 +38,10 @@ function Studio({ deck, file, initialIndex }) {
   const shell = useRef(null);
 
   useLayoutEffect(() => {
-    window.cueline = session.api;
+    window.qdeck = session.api;
+    window.cueline = session.api; // Compatibility with existing presentation integrations.
     return () => {
+      delete window.qdeck;
       delete window.cueline;
       session.close();
     };

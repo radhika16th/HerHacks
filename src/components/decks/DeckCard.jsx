@@ -74,7 +74,7 @@ export default function DeckCard({ deck, onDeleted }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{deck.name}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              The deck and everything Cueline read from it will be removed. This
+              The deck and everything QDeck read from it will be removed. This
               can&apos;t be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>

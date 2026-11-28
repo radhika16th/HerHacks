@@ -1,6 +1,7 @@
 // Use the WebRouter CLI installed in the presenter's private Python environment.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -17,7 +18,9 @@ export function readingMiddleware(env, execute = run) {
     if (!query || query.length > 350 || query.startsWith("-"))
       return reply(400, { error: "Enter a shorter speaking cue with a clear topic." });
     try {
-      const command = env.WEBROUTER_BIN || join(homedir(), ".venvs/cueline-webrouter/bin/webrouter");
+      const preferred = join(homedir(), ".venvs/qdeck-webrouter/bin/webrouter");
+      const legacy = join(homedir(), ".venvs/cueline-webrouter/bin/webrouter");
+      const command = env.WEBROUTER_BIN || (existsSync(legacy) && !existsSync(preferred) ? legacy : preferred);
       const { stdout } = await execute(command, ["search", "-n", "5", "--", query], {
         env, timeout: 45000, maxBuffer: 8 * 1024 * 1024
       });
