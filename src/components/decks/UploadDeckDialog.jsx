@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { FileUp, Loader2, X } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { base44 } from "@/api/base44Client";
-import { importDeck } from "@/lib/server-fns";
+import { importDeck } from "@/lib/decks";
 
 export default function UploadDeckDialog({ open, onOpenChange, onImported }) {
   const inputRef = useRef(null);
@@ -31,18 +36,15 @@ export default function UploadDeckDialog({ open, onOpenChange, onImported }) {
     setFile(next);
   };
 
-  const busy = stage === "uploading" || stage === "reading";
+  const busy = stage === "reading";
 
   const run = async () => {
     if (!file || busy) return;
     setError(null);
     try {
-      setStage("uploading");
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
       setStage("reading");
-      const name = file.name.replace(/\.pdf$/i, "").trim() || "Untitled deck";
-      const result = await importDeck({ data: { name, file_uri } });
-      onImported?.(result.deck_id);
+      const id = await importDeck(file);
+      onImported(id);
       onOpenChange(false);
     } catch (err) {
       setStage("error");
@@ -56,7 +58,7 @@ export default function UploadDeckDialog({ open, onOpenChange, onImported }) {
         <DialogHeader>
           <DialogTitle className="font-display text-xl">Add a deck</DialogTitle>
           <DialogDescription>
-            Upload the PDF of your slides. Cueline reads each page so it can follow you while you talk.
+            Choose a PDF to build a slide outline.
           </DialogDescription>
         </DialogHeader>
 
@@ -83,7 +85,9 @@ export default function UploadDeckDialog({ open, onOpenChange, onImported }) {
             pick(event.dataTransfer.files?.[0]);
           }}
           className={`flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-10 text-center transition ${
-            dragging ? "border-[#4f46e5] bg-[#eef2ff]" : "border-[#cbd5e1] bg-[#f8fafc] hover:border-[#94a3b8]"
+            dragging
+              ? "border-[#4f46e5] bg-[#eef2ff]"
+              : "border-[#cbd5e1] bg-[#f8fafc] hover:border-[#94a3b8]"
           } disabled:opacity-60`}
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-md bg-white text-[#4f46e5] shadow-sm">
@@ -93,7 +97,9 @@ export default function UploadDeckDialog({ open, onOpenChange, onImported }) {
             {file ? file.name : "Drop your PDF here, or choose a file"}
           </span>
           <span className="text-xs text-[#64748b]">
-            {file ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : "Exported slides work best"}
+            {file
+              ? `${(file.size / 1024 / 1024).toFixed(1)} MB`
+              : "Exported slides work best"}
           </span>
         </button>
 
@@ -110,7 +116,7 @@ export default function UploadDeckDialog({ open, onOpenChange, onImported }) {
         {busy && (
           <p className="flex items-center justify-center gap-2 text-sm text-[#475569]">
             <Loader2 className="h-4 w-4 animate-spin text-[#4f46e5]" />
-            {stage === "uploading" ? "Uploading your deck…" : "Reading your slides…"}
+            Reading your slides…
           </p>
         )}
 
@@ -119,7 +125,9 @@ export default function UploadDeckDialog({ open, onOpenChange, onImported }) {
         <Button onClick={run} disabled={!file || busy} className="w-full">
           {busy ? "Working…" : "Build deck"}
         </Button>
-        <p className="text-center text-[11px] text-[#94a3b8]">Your PDF is stored privately in your account.</p>
+        <p className="text-center text-[11px] text-[#94a3b8]">
+          Decks are saved in this browser on this device.
+        </p>
       </DialogContent>
     </Dialog>
   );

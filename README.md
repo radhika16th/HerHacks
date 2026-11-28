@@ -1,39 +1,31 @@
-# Base44 App — TanStack Start
+# Cueline
 
-A full-stack Base44 app: [TanStack Start](https://tanstack.com/start) (React 19, plain JavaScript) with file-based routes, server functions and server routes, server-rendered and hosted by Base44.
-
-## What is in the starter
-
-| Route | File |
-| --- | --- |
-| `/` | `src/routes/index.jsx` — a placeholder home page, replaced by the app's own |
+A standalone React presentation studio. Import a PDF, select a slide in the outline, optionally save a speaking cue, and present or rehearse. Decks and cues are stored in IndexedDB in the current browser profile. The live transcript and rehearsal report last only for the current session. Import the original PDFs again to use decks from a hosted account.
 
 ## Run locally
 
-```bash
-npm ci
-base44 login   # one-time per machine
-base44 link    # one-time per clone
-base44 dev     # local backend + app together
+With Node.js 22 or newer, run `npm ci` and `npm run dev` in this directory. Open the local URL printed by Vite. Use `npm run lint` to check the source and `npm run build` followed by `npm run preview` to test a production build. A static host should serve index.html for application routes such as /decks/:deckId/present.
+
+## Presentation controls
+
+Use Left/Right, Page Up/Page Down, Space, or the on-screen controls to navigate. M toggles the microphone on supported browsers. Q toggles presentation/Q&A context, A pauses external moves, and F toggles fullscreen. Rehearse tracks time spent on each slide. Microphone transcription supplies context only. Use localhost or HTTPS for microphone access.
+
+## Connecting Gemini
+
+The frontend has no built-in model or speech-to-slide rule. During a presentation, the adapter is available as `window.cueline`. The implementation is in `src/lib/presentation.js`. Keep Gemini credentials in your backend.
+
+1. Read context with `getContext()`. It contains the deck and session IDs, current zero-based index, mode, enabled flag, ordered slide titles, extracted PDF text, saved cues, and recent finalized speech (up to 60 segments). For image-only PDFs, enter cues in the outline. No OCR runs.
+2. At the moment you send a model request, capture a ticket using `beginDecision()`. Use it as the request context. Your backend can return a zero-based target index, or null to hold.
+3. Pass the original ticket and the proposed target to `applyDecision(ticket, targetIndex)`. The viewer rejects an invalid index, a paused or closed session, a stale response after navigation or a mode change, or a superseded request. A valid hold or jump returns true.
+4. `subscribe(callback)` observes state changes and returns an unsubscribe function. Compare transcript values before starting inference so navigation updates do not trigger another request.
+
+Example inside your future integration (the backend call is yours to supply):
+
+```js
+const viewer = window.cueline;
+const ticket = viewer.beginDecision();
+if (ticket.enabled) {
+  const targetIndex = await askYourGeminiBackend(ticket);
+  viewer.applyDecision(ticket, targetIndex);
+}
 ```
-
-## Build and publish
-
-```bash
-npm run build         # -> dist/client (assets) + dist/server (the Worker)
-base44 deploy         # or publish from the Base44 builder
-```
-
-There is no `index.html`: the HTML document is rendered on the server from `src/routes/__root.jsx`. The build runs through the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), so dev and build both execute server code in `workerd`.
-
-## How the pieces fit
-
-- **Pages** are files in `src/routes/`. A route's `loader` runs on the server for a document request and in the browser for a client navigation; `Route.useLoaderData()` gives the component the resolved data.
-- **Server functions** (in `src/lib/server-fns.js`, created with the first one) are RPCs created with `createServerFn`. `src/start.js` runs every one of them through `authMiddleware`, which sends the visitor's token along, so `context.getBase44()` returns a client acting as that visitor and entity access rules apply. `context.getBase44().asServiceRole` bypasses them, so use it only after authenticating the caller (`.middleware([requireUser])`) and checking they may access the records involved: server functions and server routes are public endpoints anyone can call with any input. See **Server Security** in `AGENTS.md`. Call it only in handlers that need Base44: it reads the platform headers, and a handler that never calls it works without them.
-- **Secrets** are read in server code with `import { secrets } from "base44:runtime"` → `secrets.get("NAME")`, inside a handler. Never `process.env`.
-- **Server routes** (`src/routes/api/*.js`) are raw HTTP endpoints for URLs something other than the app's own code requests (webhooks, downloads, feeds); the app's pages call server functions. `src/start.js` runs every request through `base44RequestMiddleware`, so their `server.handlers` receive the same `context.getBase44()` (`({ request, params, context }) => …`).
-- **Server-only code** lives in `*.server.js` files (TanStack refuses to bundle them for the browser).
-- **Auth** is resolved client-side after hydration (`useAuth()`); the server is anonymous on a document request, so give per-user pages `ssr: false`.
-- **Sign-in and gated pages** are not wired in the starter: `src/components/auth/` holds the pages (login, register, password reset, MCP consent) and a login gate for `src/routes/_authed/`, to add when the app needs them. See **Adding Authentication** in `AGENTS.md`.
-- **AI**: TanStack AI is installed and runs on the Base44 AI gateway, with no API key and usage billed to the app's AI credits. `gatewayModel(context.getBase44())` in `src/lib/ai.server.js` builds the adapter; `AGENTS.md` has a streaming chat example (a server function plus `useChat`).
-- **Caching**: the platform caches only what a route opts into via `headers()` (`Cache-Control: public, s-maxage=…`). Everything else is served fresh.

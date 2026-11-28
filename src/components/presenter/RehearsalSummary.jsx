@@ -1,5 +1,11 @@
 import { CheckCircle2, Mic, MousePointerClick, Timer } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
 const mmss = (total) =>
@@ -8,12 +14,16 @@ const mmss = (total) =>
 const SOURCE = {
   cue: { label: "Auto", className: "bg-[#10b981]/15 text-[#10b981]" },
   manual: { label: "You", className: "bg-white/10 text-white/55" },
-  question: { label: "Q&A", className: "bg-[#4f46e5]/20 text-[#a5b4fc]" },
   end: { label: "End", className: "bg-white/10 text-white/40" },
 };
 
 /** What the run-through looked like: how long each slide held, and who moved it on. */
-export default function RehearsalSummary({ report, deckName, open, onOpenChange }) {
+export default function RehearsalSummary({
+  report,
+  deckName,
+  open,
+  onOpenChange,
+}) {
   if (!report) return null;
 
   const changes = report.steps.filter((step) => step.source !== "end");
@@ -21,11 +31,7 @@ export default function RehearsalSummary({ report, deckName, open, onOpenChange 
   const manual = changes.filter((step) => step.source === "manual").length;
   const slowest = [...report.steps].sort((a, b) => b.seconds - a.seconds)[0];
 
-  const verdict = !changes.length
-    ? "You ended before moving a slide — run it again and talk through the first one."
-    : auto === 0
-      ? "Auto-advance never fired. Check the mic is on and Auto-advance is switched on."
-      : `Auto-advance moved ${auto} of ${changes.length} slide changes for you.`;
+  const verdict = `You visited ${new Set(report.steps.map((step) => step.page)).size} distinct slides during this rehearsal.`;
 
   const stats = [
     { icon: Timer, label: "Run time", value: mmss(report.duration) },
@@ -37,19 +43,28 @@ export default function RehearsalSummary({ report, deckName, open, onOpenChange 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="border-white/10 bg-[#0b1220] text-white sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display text-xl text-white">Rehearsal complete</DialogTitle>
+          <DialogTitle className="font-display text-xl text-white">
+            Rehearsal complete
+          </DialogTitle>
           <DialogDescription className="text-white/50">
             {deckName ? `${deckName} · ` : ""}
-            {report.steps.length} of {report.totalSlides} slides reached.
+            {report.totalSlides} slides in this deck.
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-3 gap-2">
           {stats.map(({ icon: Icon, label, value }) => (
-            <div key={label} className="rounded-md border border-white/10 bg-white/[0.03] px-3 py-2.5">
+            <div
+              key={label}
+              className="rounded-md border border-white/10 bg-white/[0.03] px-3 py-2.5"
+            >
               <Icon className="h-3.5 w-3.5 text-white/40" />
-              <p className="mt-1.5 font-display text-lg font-semibold tabular-nums text-white">{value}</p>
-              <p className="text-[10px] uppercase tracking-wider text-white/40">{label}</p>
+              <p className="mt-1.5 font-display text-lg font-semibold tabular-nums text-white">
+                {value}
+              </p>
+              <p className="text-[10px] uppercase tracking-wider text-white/40">
+                {label}
+              </p>
             </div>
           ))}
         </div>
@@ -88,11 +103,15 @@ export default function RehearsalSummary({ report, deckName, open, onOpenChange 
 
         {slowest && slowest.seconds > 0 && (
           <p className="text-[11px] text-white/40">
-            Longest slide: {slowest.title || `page ${slowest.page}`} at {mmss(slowest.seconds)}.
+            Longest slide: {slowest.title || `page ${slowest.page}`} at{" "}
+            {mmss(slowest.seconds)}.
           </p>
         )}
 
-        <Button onClick={() => onOpenChange(false)} className="w-full bg-[#4f46e5] text-white hover:bg-[#4338ca]">
+        <Button
+          onClick={() => onOpenChange(false)}
+          className="w-full bg-[#4f46e5] text-white hover:bg-[#4338ca]"
+        >
           Back to the studio
         </Button>
       </DialogContent>

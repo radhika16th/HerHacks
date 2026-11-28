@@ -1,8 +1,10 @@
-export default function SlideRail({ slides, index, confidence, onJump }) {
+export default function SlideRail({ slides, index, onJump }) {
   return (
     <aside className="hidden min-h-0 flex-col border-r border-white/10 bg-[#0b1220] lg:flex">
       <div className="flex items-center justify-between px-4 py-3">
-        <p className="font-display text-[10px] uppercase tracking-[0.2em] text-white/40">Deck</p>
+        <p className="font-display text-[10px] uppercase tracking-[0.2em] text-white/40">
+          Deck
+        </p>
         <span className="font-display text-[10px] tabular-nums text-white/30">
           {index + 1}/{slides.length}
         </span>
@@ -10,7 +12,6 @@ export default function SlideRail({ slides, index, confidence, onJump }) {
       <div className="no-scrollbar min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-4">
         {slides.map((slide, i) => {
           const active = i === index;
-          const done = i < index;
           return (
             <button
               key={slide.id}
@@ -28,15 +29,11 @@ export default function SlideRail({ slides, index, confidence, onJump }) {
                 >
                   {String(slide.page_number).padStart(2, "0")}
                 </span>
-                <span className={`truncate text-[11px] ${active ? "text-white" : "text-white/65"}`}>
+                <span
+                  className={`truncate text-[11px] ${active ? "text-white" : "text-white/65"}`}
+                >
                   {slide.title}
                 </span>
-              </div>
-              <div className="mt-1.5 h-[3px] w-full overflow-hidden rounded-full bg-white/10">
-                <div
-                  className={`h-full rounded-full ${done ? "bg-white/30" : active ? "bg-[#10b981]" : "bg-transparent"}`}
-                  style={{ width: done ? "100%" : active ? `${Math.round(confidence * 100)}%` : "0%" }}
-                />
               </div>
             </button>
           );
