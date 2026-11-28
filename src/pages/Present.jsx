@@ -12,6 +12,7 @@ import SlideStage from "@/components/presenter/SlideStage";
 import SlideRail from "@/components/presenter/SlideRail";
 import TranscriptPanel from "@/components/presenter/TranscriptPanel";
 import RehearsalSummary from "@/components/presenter/RehearsalSummary";
+import { useGeminiNavigation } from "@/hooks/useGeminiNavigation";
 
 export default function Present() {
   const { deck, file } = useLoaderData();
@@ -29,6 +30,7 @@ function Studio({ deck, file, initialIndex }) {
   );
   const { start, stop, listening, interim, error, supported } =
     useLiveTranscript();
+  const geminiError = useGeminiNavigation(session, listening);
   const [report, setReport] = useState(null);
   const [elapsed, setElapsed] = useState(0);
   const [fullscreenError, setFullscreenError] = useState("");
@@ -153,6 +155,11 @@ function Studio({ deck, file, initialIndex }) {
             <summary>Live transcript</summary>
             <TranscriptPanel lines={lines} interim={interim} />
           </details>
+          {geminiError && (
+            <p role="status" className="text-sm text-amber-200">
+              {geminiError}
+            </p>
+          )}
           {listening && interim && <p className="text-sm">{interim}</p>}
           {(!supported || error || fullscreenError) && (
             <p role="status" className="text-sm text-amber-200">
