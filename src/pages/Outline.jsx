@@ -1,3 +1,4 @@
+import FurtherReading from "@/components/FurtherReading";
 import { Link, useLoaderData, useRevalidator } from "react-router-dom";
 import { useState } from "react";
 import { saveCue } from "@/lib/decks";
@@ -69,6 +70,7 @@ export default function Outline() {
               deck={deck}
               index={index}
             />
+            <FurtherReading slide={deck.slides[index]} deckId={deck.id} />
           </div>
           <section>
             <h2 className="mb-3 text-lg font-semibold">Slide outline</h2>
