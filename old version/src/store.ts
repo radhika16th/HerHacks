@@ -171,8 +171,29 @@ export function requestAutoSlide(index: number): AutoResult {
 }
 
 // Give the matcher each slide's index, extracted PDF text, and optional speaking cue
+// export const getMatchingSlides = () =>
+//     state.slides.map(({ index, text, cue }) => ({ index, text, cue }));
+
+// Save the visual description of a slide in the store so the matcher can use it
+export function setVisualDescription(doc: PDFDoc, index: number, description: string) {
+    if (state.doc !== doc || !isValidIndex(index)) return;
+
+    const slides = state.slides.map(slide =>
+        slide.index === index
+            ? { ...slide, visualDescription: description }
+            : slide
+    );
+
+    update({ slides });
+}
+
+// Return each slide's index, extracted text, optional speaking cue, and optional visual description
 export const getMatchingSlides = () =>
-    state.slides.map(({ index, text, cue }) => ({ index, text, cue }));
+    state.slides.map(({ index, text, cue, visualDescription }) => ({
+        index,
+        text: [text, visualDescription].filter(Boolean).join('\n'),
+        cue,
+    }));
 
 let fullscreenActive = false; // fullscreen state from the previous browser event
 

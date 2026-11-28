@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ExtractionPanel } from './ExtractionPanel';
 import { PageView } from './PageView';
 import {
     closeDeck,
@@ -154,6 +155,8 @@ export function Prepare() {
                         onChange={(event) => setCue(current, event.currentTarget.value)}
                     />
 
+                    {/* The extraction panel shows the text, visual description, and sources for the selected slide */}
+                    <ExtractionPanel key={selected.index} doc={doc} slide={selected} />
                     <TestPanel />
                 </div>
             </main>
