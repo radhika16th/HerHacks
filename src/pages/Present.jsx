@@ -80,7 +80,7 @@ function Studio({ deck, file, initialIndex }) {
         session.goTo(session.getState().index + 1);
       else if (["arrowleft", "pageup"].includes(key))
         session.goTo(session.getState().index - 1);
-      else if (key === "m") listening ? stop() : start(onSpeech);
+      else if (key === "m") listening ? stop() : start(session.speech, onSpeech);
       else if (key === "q") session.toggleMode();
       else if (key === "a") session.toggleAuto();
       else if (key === "f") void fullscreen();
@@ -97,7 +97,7 @@ function Studio({ deck, file, initialIndex }) {
       setReport(session.endRehearsal());
     } else {
       session.startRehearsal();
-      if (supported) start(onSpeech);
+      if (supported) start(session.speech, onSpeech);
     }
   }
 
@@ -140,7 +140,7 @@ function Studio({ deck, file, initialIndex }) {
             </button>
             <button
               disabled={!supported}
-              onClick={() => (listening ? stop() : start(onSpeech))}
+              onClick={() => (listening ? stop() : start(session.speech, onSpeech))}
             >
               {listening ? "Stop listening" : "Start listening"}
             </button>
