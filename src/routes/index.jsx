@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, AudioLines, FileUp, MessageSquareQuote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/AuthContext";
-import { StudioMock } from "@/components/marketing/StudioMock";
+import { StudioMock } from "src/components/marketing/StudioMock";
 
 export const Route = createFileRoute("/")({
   head: () => ({

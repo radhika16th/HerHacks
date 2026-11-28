@@ -4,7 +4,7 @@ import { ArrowLeft, Loader2, Play, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { deleteDeck } from "@/lib/server-fns";
 import { usePdfUrl } from "@/hooks/usePdfUrl";
-import AppHeader from "@/components/layout/AppHeader";
+import AppHeader from "src/components/layout/AppHeader";
 import SlideStage from "@/components/presenter/SlideStage";
 import { Button } from "@/components/ui/button";
 import {

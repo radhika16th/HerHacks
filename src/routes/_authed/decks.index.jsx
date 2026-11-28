@@ -2,9 +2,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FileUp, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import AppHeader from "@/components/layout/AppHeader";
-import DeckCard from "@/components/decks/DeckCard";
-import UploadDeckDialog from "@/components/decks/UploadDeckDialog";
+import AppHeader from "src/components/layout/AppHeader";
+import DeckCard from "src/components/decks/DeckCard";
+import UploadDeckDialog from "src/components/decks/UploadDeckDialog";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authed/decks/")({
