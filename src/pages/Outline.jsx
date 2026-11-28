@@ -1,8 +1,9 @@
 import { HandoutQrSetup } from "@/components/HandoutQr";
 import AudienceHandout from "@/components/AudienceHandout";
 import FurtherReading from "@/components/FurtherReading";
-import { Link, useLoaderData, useRevalidator } from "react-router-dom";
-import { useState } from "react";
+import { Link, useLoaderData, useLocation, useRevalidator } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { prepareVisuals } from "@/lib/slideVisuals";
 import { saveCue } from "@/lib/decks";
 import AppHeader from "@/components/layout/AppHeader";
 import SlideStage from "@/components/presenter/SlideStage";
@@ -43,6 +44,46 @@ function SpeakingCue({ deck, index }) {
   );
 }
 
+function VisualDescriptions({ deck, index }) {
+  const { revalidate } = useRevalidator();
+  const location = useLocation();
+  const [message, setMessage] = useState(location.state?.warning || "");
+  const [busy, setBusy] = useState(false);
+  const active = useRef(null);
+  useEffect(() => () => active.current?.abort(), []);
+  const missing = deck.slides.filter(slide => !slide.visualDescription).length;
+
+  async function fillMissing() {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setBusy(true);
+    try {
+      await prepareVisuals(deck.id, controller.signal, setMessage);
+      setMessage("");
+    } catch (error) {
+      if (!controller.signal.aborted) setMessage(error.message);
+    } finally {
+      active.current = null;
+      if (!controller.signal.aborted) {
+        setBusy(false);
+        revalidate();
+      }
+    }
+  }
+
+  return (
+    <section className="mt-4 space-y-2 rounded border bg-white p-3">
+      <h2 className="font-medium">Visual description · slide {index + 1}</h2>
+      <p className="text-sm">{deck.slides[index].visualDescription || "No description saved for this slide yet."}</p>
+      {missing > 0 && <Button size="sm" variant="outline" disabled={busy} onClick={fillMissing}>
+        Describe {missing} missing {missing === 1 ? "slide" : "slides"} with Gemini
+      </Button>}
+      {message && <p role="status" className="text-sm">{message}</p>}
+    </section>
+  );
+}
+
 export default function Outline() {
   const { deck, file } = useLoaderData();
   const [index, select] = useState(0);
@@ -71,6 +112,7 @@ export default function Outline() {
         <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
           <div>
             <SlideStage file={file} page={index + 1} className="aspect-video" />
+            <VisualDescriptions key={deck.id} deck={deck} index={index} />
             <SpeakingCue
               key={deck.id + ":" + index}
               deck={deck}
