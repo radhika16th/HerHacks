@@ -1,2 +1,0 @@
-# WebRouter reads the web pages linked from a slide.
-webrouter[extract]==0.16.0
